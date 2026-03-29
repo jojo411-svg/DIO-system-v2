@@ -1,0 +1,1719 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>DIO SYSTEM v95.5 - TRUE AWAKENED</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a1118">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;900&family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet">
+
+<script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+</script>
+
+<style>
+  :root {
+      --bg-base: #0a1118;
+      --panel-dark: #121a24;
+      --panel-border: #2a3b4c;
+      --cyan-glow: #00f2ff;
+      --green-glow: #00ffaa;
+      --red-glow: #ff0033;
+      --gold-glow: #ffb700;
+      --blue-glass: rgba(0, 85, 170, 0.4);
+      --text-main: #e0f2fe;
+      --text-gray: #64748b;
+  }
+
+  /* セーフエリア対応のため、paddingとbox-sizingを調整 */
+  html, body { 
+      margin: 0; 
+      padding-top: 0;
+      padding-bottom: 0;
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+      box-sizing: border-box;
+      width: 100%; height: 100%; 
+      background-color: var(--bg-base);
+      background-image: 
+          linear-gradient(rgba(0, 242, 255, 0.05) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(0, 242, 255, 0.05) 1px, transparent 1px);
+      background-size: 30px 30px;
+      color: var(--text-main); 
+      font-family: 'Orbitron', 'Noto Sans JP', sans-serif; 
+      overflow: hidden; display: flex; flex-direction: column; 
+  }
+  
+  /* 上部カメラホール等の干渉を防ぐため、padding-topにセーフエリアを加算 */
+  header { 
+      padding-top: calc(10px + env(safe-area-inset-top, 0px));
+      padding-right: 15px;
+      padding-bottom: 10px;
+      padding-left: 15px;
+      background: linear-gradient(180deg, #1a2533 0%, #0d141e 100%);
+      border-bottom: 2px solid #3b536b; 
+      box-shadow: 0 5px 15px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.1);
+      display: flex; justify-content: space-between; align-items: center; 
+      z-index: 10; flex-shrink: 0; 
+  }
+  
+  .brand-title { 
+      font-size: 26px; font-weight: 900; 
+      background: linear-gradient(180deg, #ffffff 0%, #88ccff 40%, #0066cc 60%, #00ccff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 2px; line-height: 1; 
+      filter: drop-shadow(0px 0px 8px rgba(0, 153, 255, 0.8));
+      font-family: 'Orbitron', sans-serif;
+  }
+  .brand-sub { font-size: 10px; color: #88ccff; letter-spacing: 3px; font-weight: bold; margin-top: 4px; }
+  
+  .hud-container { display: flex; gap: 10px; align-items: center; }
+  .icon-btn { 
+      background: linear-gradient(180deg, #3a4b5c 0%, #1e293b 100%);
+      border: 1px solid #5a7b9c; border-radius: 6px; font-size: 16px; cursor: pointer; color: #a1b4c7; 
+      width: 36px; height: 36px;
+      box-shadow: inset 0 1px 2px rgba(255,255,255,0.2), 0 2px 5px rgba(0,0,0,0.5);
+      text-shadow: 0 1px 1px #000; transition: 0.3s;
+  }
+  .icon-btn.active { 
+      color: var(--cyan-glow); background: linear-gradient(180deg, #1e3a4b 0%, #0a192f 100%);
+      border-color: var(--cyan-glow); box-shadow: inset 0 0 10px rgba(0,242,255,0.3), 0 0 10px rgba(0,242,255,0.4);
+  }
+
+  .progress-ring { 
+      width: 38px; height: 38px; border-radius: 50%; 
+      background: conic-gradient(var(--cyan-glow) 0%, #222 0%);
+      display: flex; justify-content: center; align-items: center; position: relative; 
+      box-shadow: 0 0 15px rgba(0,242,255,0.4), inset 0 0 10px rgba(0,0,0,0.8); 
+      border: 2px solid #2a3b4c;
+  }
+  .progress-ring::before { content: ""; position: absolute; inset: 4px; background: linear-gradient(180deg, #121a24 0%, #0a1118 100%); border-radius: 50%; }
+  .progress-value { position: relative; z-index: 1; font-size: 11px; font-weight: 900; color: var(--cyan-glow); text-shadow: 0 0 5px var(--cyan-glow); }
+  
+  main { flex: 1; position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; background: transparent; overflow: hidden; padding: 15px; box-sizing: border-box; }
+  
+  .vu-container { 
+      display: flex; align-items: center; justify-content: center; width: 100%; margin-bottom: 15px; position: relative; aspect-ratio: 21/9; max-height: 120px; 
+      background: rgba(0, 20, 40, 0.4); border: 1px solid var(--cyan-glow); border-radius: 8px;
+      box-shadow: inset 0 0 20px rgba(0,242,255,0.1), 0 0 15px rgba(0,242,255,0.1); overflow: hidden; 
+  }
+  #vu-meter { 
+      width: 100%; height: 100%; opacity: 0.8; z-index: 1;
+      background: 
+          linear-gradient(90deg, transparent calc(50% - 1.5px), var(--green-glow) 50%, transparent calc(50% + 1.5px)),
+          linear-gradient(90deg, transparent 49px, rgba(0, 242, 255, 0.15) 50px);
+      background-size: 100% 100%, 50px 100%;
+  }
+  .vu-labels-cyber { position: absolute; width: 90%; display: flex; justify-content: space-between; bottom: 8px; font-size: 10px; font-weight: 900; letter-spacing: 2px; z-index: 2;}
+  .vu-labels-cyber span { padding: 2px 6px; background: rgba(0,0,0,0.7); border-radius: 3px; border: 1px solid;}
+  .vu-labels-cyber span.low { color: #55bbff; border-color: #55bbff; box-shadow: 0 0 8px rgba(85,187,255,0.5);}
+  .vu-labels-cyber span.flat { color: #55ff77; border-color: #55ff77; box-shadow: 0 0 8px rgba(85,255,119,0.5);}
+  .vu-labels-cyber span.high { color: #ff5577; border-color: #ff5577; box-shadow: 0 0 8px rgba(255,85,119,0.5);}
+  
+  #video-player-mock { 
+      width: 100%; max-width: 500px; aspect-ratio: 16/9;
+      background: radial-gradient(circle at center, rgba(0, 85, 170, 0.1) 0%, transparent 70%);
+      border-radius: 8px; border: 1px dashed rgba(0, 242, 255, 0.3); 
+      display: flex; justify-content: center; align-items: center; position: relative; overflow: hidden; 
+      background-image: linear-gradient(rgba(0, 242, 255, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 242, 255, 0.1) 1px, transparent 1px);
+      background-size: 20px 20px;
+  }
+  .player-icon { font-size: 40px; color: rgba(0, 242, 255, 0.3); text-shadow: 0 0 15px var(--cyan-glow); z-index: 0;}
+  #media-preview { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; display: none; background: #000; z-index: 1; }
+  #multi-file-badge { position:absolute; top:10px; right:10px; background:var(--cyan-glow); color:#000; font-weight:bold; padding:6px 12px; border-radius:20px; font-size:12px; z-index:2; display:none; box-shadow: 0 0 10px rgba(0,242,255,0.5);}
+  
+  /* 下部ジェスチャーバー干渉を防ぐため、padding-bottomにセーフエリアを加算 */
+  footer { 
+      background: linear-gradient(180deg, #1e2a38 0%, #0d151c 100%); border-top: 2px solid #4a6b8c; 
+      padding-top: 15px;
+      padding-right: 15px;
+      padding-bottom: calc(15px + env(safe-area-inset-bottom, 0px));
+      padding-left: 15px;
+      flex-shrink: 0; max-height: 55vh; overflow-y: auto; box-shadow: 0 -10px 20px rgba(0,0,0,0.8); border-radius: 15px 15px 0 0;
+  }
+  .section-title { font-size: 11px; color: #88ccff; font-weight: bold; margin: 12px 0 6px 0; border-left: 3px solid var(--cyan-glow); padding-left: 6px; letter-spacing: 1px; }
+  
+  select.chat-input { 
+      background: linear-gradient(180deg, #1a222e 0%, #0d1218 100%); color: #fff; border: 1px solid #3b536b; 
+      padding: 10px; border-radius: 6px; font-size: 12px; width: 100%; box-sizing: border-box; 
+      box-shadow: inset 0 2px 5px rgba(0,0,0,0.8), 0 1px 0 rgba(255,255,255,0.1); font-weight: bold; appearance: none;
+  }
+  .btn { display: block; width: 100%; text-align: center; font-weight: 900; border-radius: 6px; cursor: pointer; box-sizing: border-box; transition: all 0.1s; position: relative; overflow: hidden;}
+  .btn:active { transform: translateY(2px); filter: brightness(0.8); }
+
+  .btn-upload-main { 
+      background: linear-gradient(180deg, #184a8c 0%, #0a2e5c 48%, #041b3b 50%, #0a3566 100%); border: 1px solid #4a90e2; border-top: 1px solid #8ab4f8; color: #fff; padding: 14px; font-size: 14px; letter-spacing: 1px;
+      box-shadow: inset 0 0 10px rgba(0, 153, 255, 0.5), 0 5px 15px rgba(0,0,0,0.6); text-shadow: 0 1px 3px rgba(0,0,0,0.8); margin-bottom: 10px; display: flex; justify-content: center; align-items: center;
+  }
+  .btn-sonar { background: linear-gradient(180deg, #113355 0%, #05152b 100%); border: 1px solid #0066cc; color: #55bbff; padding: 12px; font-size: 13px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), 0 4px 10px rgba(0,0,0,0.5); flex: 1;}
+  .btn-sonar.active { background: linear-gradient(180deg, #00f2ff 0%, #0088aa 100%); color: #000; border-color: #fff; box-shadow: 0 0 20px var(--cyan-glow); }
+  .btn-calibrate { background: linear-gradient(180deg, #b8860b 0%, #8b6508 48%, #5c4305 50%, #7a5906 100%); border: 1px solid #daa520; color: #fff; padding: 12px; font-size: 13px; text-shadow: 0 1px 2px #000; box-shadow: inset 0 1px 1px rgba(255, 234, 0, 0.4), 0 4px 10px rgba(0,0,0,0.5); flex: 1;}
+  .btn-calibrate.active { background: linear-gradient(180deg, #ffb700 0%, #cc9200 100%); color: #000; border-color: #fff; box-shadow: 0 0 20px var(--gold-glow); }
+  
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; margin-bottom: 15px; background: #05080c; padding: 5px; border-radius: 8px; border: 1px solid #2a3b4c;}
+  .btn-toggle { background: linear-gradient(180deg, #2a3b4c 0%, #16202c 100%); border: 1px solid #16202c; color: #7a8b9c; padding: 10px 4px; font-size: 11px; border-radius: 4px; box-shadow: inset 0 1px 1px rgba(255,255,255,0.05);}
+  .btn-toggle.active { background: linear-gradient(180deg, #00f2ff 0%, #0088aa 100%); color: #000; border: 1px solid #fff; box-shadow: 0 0 15px var(--cyan-glow); font-weight: 900; text-shadow: none;}
+
+  .btn-execute { 
+      background: linear-gradient(180deg, #00b34d 0%, #006622 48%, #003311 50%, #00802b 100%); border: 2px solid #00ff66; color: #fff; padding: 16px; font-size: 16px; 
+      box-shadow: inset 0 0 20px rgba(0,255,102,0.6), 0 0 20px rgba(0,255,102,0.4); letter-spacing: 1px; text-shadow: 0 0 8px #fff; animation: electric-pulse 2s infinite;
+  }
+  @keyframes electric-pulse { 0% { box-shadow: inset 0 0 10px rgba(0,255,102,0.4), 0 0 15px rgba(0,255,102,0.3); filter: brightness(1); } 50% { box-shadow: inset 0 0 30px rgba(0,255,102,0.8), 0 0 25px rgba(0,255,102,0.6); filter: brightness(1.2); } 100% { box-shadow: inset 0 0 10px rgba(0,255,102,0.4), 0 0 15px rgba(0,255,102,0.3); filter: brightness(1); } }
+
+  .btn-reset { background: linear-gradient(180deg, #800015 0%, #40000a 48%, #200005 50%, #4d000c 100%); border: 1px solid #ff0033; color: #ffcccc; padding: 12px; font-size: 12px; margin-top: 10px; box-shadow: inset 0 0 10px rgba(255,0,51,0.3), 0 5px 15px rgba(0,0,0,0.6); text-shadow: 0 1px 2px #000; width: 100%;}
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  
+  .modal-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 5000; display: none; justify-content: center; align-items: center; }
+  .modal-window { width: 98%; max-width: 800px; height: 98%; background: var(--bg-base); border: 2px solid var(--panel-border); border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 0 30px rgba(0,242,255,0.2); }
+  .modal-header { padding: 15px; background: var(--panel-dark); border-bottom: 2px solid var(--cyan-glow); display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; z-index: 10; }
+  .modal-header h3 { margin: 0; color: var(--cyan-glow); font-size: 20px; font-weight: 900; letter-spacing: 1px;}
+  .btn-close { background: #1e293b; border: 1px solid #3b536b; color: #fff; padding: 10px 20px; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; }
+  .modal-body { position: relative; flex: 1; display: flex; flex-direction: column; background: transparent; overflow: hidden; }
+  .dashboard-scroll-area { flex: 1; overflow-y: auto; padding-bottom: 250px; }
+  .dashboard-fixed-bottom { position: absolute; bottom: 0; left: 0; width: 100%; background: rgba(10, 17, 24, 0.95); border-top: 2px solid var(--cyan-glow); padding: 15px; box-sizing: border-box; z-index: 10; }
+  .phase-panels { padding: 10px 15px; background: rgba(0,0,0,0.4); border-bottom: 1px dashed #3b536b; display: flex; flex-direction: column; gap: 10px; }
+  
+  .master-comms-panel { background-color: rgba(18, 26, 36, 0.8); padding: 20px; border-bottom: 2px solid var(--cyan-glow); }
+  .progress-header { display: flex; justify-content: space-between; margin-bottom: 8px; font-weight: 900; font-family: 'Orbitron', sans-serif;}
+  .progress-label { color: var(--text-gray); font-size: 12px; letter-spacing: 2px; }
+  .progress-value { color: var(--green-glow); font-size: 18px; text-shadow: 0 0 10px var(--green-glow); }
+  .progress-bar-container { width: 100%; height: 12px; background-color: #121a24; border-radius: 6px; overflow: hidden; margin-bottom: 15px; border: 1px solid #2a3b4c;}
+  .progress-bar-fill { height: 100%; width: 0%; background-color: var(--green-glow); box-shadow: 0 0 15px var(--green-glow); transition: width 1s cubic-bezier(0.4, 0, 0.2, 1); }
+  .master-message-box { background: rgba(0, 242, 255, 0.1); border-left: 6px solid var(--cyan-glow); padding: 15px; border-radius: 4px; transition: all 0.3s;}
+  .master-badge { display: inline-block; color: var(--cyan-glow); font-size: 11px; font-weight: 900; margin-bottom: 8px; letter-spacing: 1px; font-family: 'Orbitron', sans-serif;}
+  .master-text { color: #fff; font-size: 18px; font-weight: bold; line-height: 1.5; }
+  
+  #radar-container { width: 100%; height: 350px; background: #030406; border-bottom: 2px solid var(--panel-border); position: relative; overflow: hidden; display: block; cursor: grab; }
+  #radar-container:active { cursor: grabbing; }
+  .heatmap-legend { position: absolute; bottom: 10px; right: 10px; background: rgba(0,0,0,0.7); padding: 8px; border-radius: 6px; border: 1px solid #2a3b4c; pointer-events: none; display: flex; flex-direction: column; gap: 6px; z-index: 100; }
+  .legend-item { display: flex; align-items: center; gap: 8px; }
+  .legend-color { width: 12px; height: 12px; border-radius: 2px; }
+  .legend-text { font-size: 10px; color: #ddd; font-weight: bold; letter-spacing: 1px; font-family: 'Orbitron', sans-serif; }
+  
+  .score-box { display: flex; align-items: center; gap: 20px; padding: 20px; background: rgba(0,0,0,0.4); border-bottom: 1px dashed #3b536b;}
+  .score-circle { width: 60px; height: 60px; border-radius: 50%; border: 4px solid var(--cyan-glow); display: flex; justify-content: center; align-items: center; font-size: 20px; font-weight: 900; color: #fff; text-shadow: 0 0 10px var(--cyan-glow); background: rgba(0, 242, 255, 0.1); flex-shrink: 0;}
+  .score-circle.danger { border-color: var(--red-glow); color: var(--red-glow); text-shadow: 0 0 10px var(--red-glow); background: rgba(255,0,51,0.1); }
+  
+  .step-container { padding: 15px; display: flex; flex-direction: column; gap: 30px; }
+  .step-card { background: rgba(18, 26, 36, 0.6); border: 1px solid #2a3b4c; border-radius: 8px; overflow: hidden; }
+  .step-header { background: rgba(10, 17, 24, 0.8); padding: 15px; border-bottom: 1px solid #2a3b4c; display: flex; align-items: center; gap: 15px; }
+  .step-num { font-size: 28px; font-weight: 900; color: var(--cyan-glow); }
+  .step-title { font-size: 20px; font-weight: 900; color: #fff; }
+  .quick-action-board { padding: 20px; background: transparent; border-bottom: 1px solid #2a3b4c;}
+  .qa-item { margin-bottom: 20px; }
+  .qa-label { font-size: 14px; font-weight: 900; color: #88ccff; margin-bottom: 5px; display: block;}
+  .qa-val { display: block; padding: 12px 15px; border-radius: 6px; background: rgba(0,0,0,0.5); border-left: 8px solid; line-height: 1.3;}
+  .qa-val.tool { font-size: 30px; font-weight: 900; color: var(--red-glow); border-color: var(--red-glow); }
+  .qa-val.dir { font-size: 26px; font-weight: 900; color: var(--cyan-glow); border-color: var(--cyan-glow); }
+  .qa-val.force { font-size: 26px; font-weight: 900; color: var(--gold-glow); border-color: var(--gold-glow); background: rgba(255, 183, 0, 0.1);}
+  .qa-tech { font-size: 20px; color: #fff; font-weight: bold; margin-top: 15px; padding: 15px; background: rgba(0, 242, 255, 0.1); border: 1px dashed var(--cyan-glow); border-radius: 6px; text-align: center;}
+  
+  .deep-logic-board { padding: 15px 20px; background: rgba(0,0,0,0.3);}
+  .dl-text { font-size: 15px; color: #ddd; line-height: 1.8; margin-bottom: 20px; }
+  .pro-sensory { background: rgba(255, 183, 0, 0.1); border: 1px solid var(--gold-glow); padding: 15px; border-radius: 6px;}
+  .ps-title { font-size: 15px; color: var(--gold-glow); font-weight: 900; margin-bottom: 8px;}
+  .ps-text { font-size: 16px; color: #fff; font-weight: bold; line-height: 1.6; }
+  
+  .stop-alert-box { background: radial-gradient(circle, rgba(200,0,0,0.6) 0%, rgba(100,0,0,0.8) 100%); padding: 40px 20px; text-align: center; border: 4px solid #ff0033; margin: 15px; border-radius: 12px; animation: stopBlink 1s infinite alternate; box-shadow: 0 0 30px rgba(255,0,0,0.5); }
+  .stop-icon { font-size: 60px; margin-bottom: 15px; text-shadow: 0 0 20px #fff; }
+  .stop-title { color: #fff; font-size: 28px; font-weight: 900; letter-spacing: 2px; text-shadow: 0 0 15px #ff0033; margin-bottom: 20px; }
+  .stop-desc { color: #ffcccc; font-size: 16px; font-weight: bold; line-height: 1.6; text-align: left; background: rgba(0,0,0,0.5); padding: 15px; border-radius: 8px; }
+  
+  .chat-log-area { padding: 15px; background: rgba(0,0,0,0.6); border-top: 2px dashed #2a3b4c; display: flex; flex-direction: column; gap: 15px; }
+  .chat-bubble { padding: 12px 16px; border-radius: 12px; font-size: 14px; font-weight: bold; line-height: 1.5; max-width: 80%; position: relative; }
+  .bubble-user { background: rgba(0, 85, 170, 0.4); color: #fff; border: 1px solid var(--cyan-glow); align-self: flex-end; border-bottom-right-radius: 2px; margin-top: 10px; }
+  .bubble-user::before { content: 'TECHNICIAN'; position: absolute; top: -16px; right: 0; font-size: 10px; color: var(--cyan-glow); }
+  .bubble-ai { background: rgba(0, 242, 255, 0.1); color: var(--text-main); border: 1px solid #4a90e2; align-self: flex-start; border-bottom-left-radius: 2px; margin-top: 10px; }
+  .bubble-ai::before { content: 'DIO_CORE'; position: absolute; top: -16px; left: 0; font-size: 10px; color: #4a90e2; }
+  
+  .question-box { display: flex; flex-direction: column; gap: 10px; }
+  .question-box input { width: 100%; padding: 16px; background: #05080c; border: 2px solid var(--cyan-glow); color: #fff; border-radius: 8px; font-size: 16px; box-sizing: border-box;}
+  .question-box button.btn-send-chat { background: var(--cyan-glow); color: #000; border: none; padding: 16px; font-size: 18px; font-weight: 900; border-radius: 8px; cursor: pointer;}
+  .btn-sos { background: #4a0000; border: 1px solid #ff0055; color: #ffaaaa; padding: 10px; font-size: 14px; font-weight: bold; border-radius: 6px; cursor: pointer; text-align: center; margin-bottom: 5px; width: 100%; }
+  
+  .btn-hotbox { background: repeating-linear-gradient(45deg, #4a0000, #4a0000 10px, #660000 10px, #660000 20px); border: 2px solid var(--red-glow); color: #fff; padding: 20px; font-size: 20px; font-weight: 900; border-radius: 8px; width: 100%; touch-action: manipulation; box-shadow: 0 0 15px rgba(255,0,51,0.3); cursor: pointer; user-select: none; -webkit-user-select: none; transition: 0.1s;}
+  .btn-hotbox:active { background: var(--red-glow); color: #000; box-shadow: 0 0 30px var(--red-glow); }
+  .btn-hotbox.cooldown { background: #222; border-color: #555; color: #777; box-shadow: none; pointer-events: none; filter: grayscale(1); }
+  .hotbox-status { text-align: center; font-size: 14px; font-weight: bold; margin-top: 10px; color: var(--text-gray); }
+  .hotbox-status.heating { color: var(--red-glow); animation: blink 0.5s infinite alternate; text-shadow: 0 0 10px var(--red-glow); }
+  .hotbox-status.cooldown { color: #4a90e2; }
+
+  input[type="file"] { display: none; }
+  #btn-mic.recording { animation: mic-pulse 1s infinite alternate; }
+  @keyframes mic-pulse { 0% { transform: scale(1); box-shadow: 0 0 10px var(--red-glow); } 100% { transform: scale(1.1); box-shadow: 0 0 25px var(--red-glow); } }
+  @keyframes stopBlink { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0.9; transform: scale(0.98); } }
+  @keyframes blink { 0% { opacity: 1; } 100% { opacity: 0.5; } }
+  
+  #loader { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(5,8,12,0.95); z-index: 9999; display: none; justify-content: center; align-items: center; flex-direction: column; }
+  .spinner { border: 4px solid #1a2533; border-top: 4px solid var(--cyan-glow); border-radius: 50%; width: 60px; height: 60px; animation: spin 1s linear infinite; box-shadow: 0 0 15px var(--cyan-glow);}
+  .loader-text { color: var(--cyan-glow); margin-top: 20px; font-size: 14px; font-weight: 900; text-align: center; letter-spacing: 3px; line-height: 1.6; text-shadow: 0 0 10px var(--cyan-glow);}
+</style>
+</head>
+<body>
+
+<div id="loader"><div class="spinner"></div><div class="loader-text" id="loader-msg">SYSTEM INITIALIZING...<br><span style="font-size:12px; color:var(--text-gray);">AIコアが空間を解析中</span></div></div>
+
+<header>
+  <div><div class="brand-title">DIO SYSTEM</div><div class="brand-sub">v95.5 CYBER HUD EDITION</div></div>
+  <div class="hud-container">
+      <button class="icon-btn" onclick="openToolManager()" title="ツール管理">🔧</button>
+      <button class="icon-btn" onclick="openSettings()" title="システム設定">⚙️</button>
+      <button id="btn-voice" class="icon-btn active" onclick="toggleVoice()" title="音声">🔊</button>
+      <div class="hud-item" style="display:flex; flex-direction:column; align-items:center;">
+          <div class="progress-ring" id="ui-ring"><span class="progress-value" id="ui-progress">0%</span></div>
+      </div>
+  </div>
+</header>
+
+<main>
+  <div class="vu-container">
+      <canvas id="vu-meter"></canvas>
+      <div class="vu-labels-cyber" id="vu-labels">
+          <span class="low">DENT (青)</span>
+          <span class="flat">FLAT (緑)</span>
+          <span class="high">CROWN (赤)</span>
+      </div>
+  </div>
+
+  <div id="video-player-mock">
+      <video id="media-preview" autoplay loop muted playsinline></video>
+      <div id="multi-file-badge"></div>
+      <div class="player-icon" id="icon-placeholder">📁</div>
+  </div>
+</main>
+
+<footer>
+  <div class="grid-2">
+      <button class="btn btn-toggle active" id="mode-right" onclick="setAiMode('right')">🛡️ 右腕モード[窓限定]</button>
+      <button class="btn btn-toggle" id="mode-world" onclick="setAiMode('world')">🌍 世界王者[全開放]</button>
+  </div>
+  <div class="section-title">パネル材質 / 環境温度</div>
+  <div class="grid-2">
+      <select id="input-material" class="chat-input" style="text-align:center; margin-bottom:0;" onchange="updateEnv()">
+          <option value="Standard Steel">標準鋼板</option>
+          <option value="HSS/UHSS">高張力鋼板 (ハイテン)</option>
+          <option value="Aluminum">アルミニウム合金</option>
+      </select>
+      <select id="input-temp" class="chat-input" style="text-align:center; margin-bottom:0;" onchange="updateEnv()">
+          <option value="20">気温: 20℃以上</option>
+          <option value="10">気温: 10℃〜20℃</option>
+          <option value="5">気温: 0℃〜10℃</option>
+          <option value="-5">気温: 氷点下 (極寒)</option>
+      </select>
+  </div>
+  <label class="btn btn-upload-main">
+      🎥 動画をセット/撮影 (複数可)
+      <input type="file" id="file-detail" accept="video/mp4,video/quicktime,video/webm" multiple>
+  </label>
+  <div class="grid-2" style="margin-top: 10px;">
+      <button id="btn-sonar" class="btn btn-sonar" onclick="window.toggleSonar()">🎧 ソナー起動</button>
+      <button id="btn-calibrate" class="btn btn-calibrate" onclick="window.startCalibration()">🎯 フラット記憶</button>
+  </div>
+  <div class="section-title">施工フェーズ記録</div>
+  <div class="grid-3">
+      <button class="btn btn-toggle active" id="btn-ph-start" onclick="setPhase('start')">① 初期状態</button>
+      <button class="btn btn-toggle" id="btn-ph-mid" onclick="setPhase('mid')">② 施工途中</button>
+      <button class="btn btn-toggle" id="btn-ph-end" onclick="setPhase('end')">③ 仕上げ</button>
+  </div>
+  <button class="btn btn-execute" onclick="executeGeminiAwakened()">⚡ AIコアによる施工戦術を生成</button>
+  <button class="btn btn-reset" onclick="resetData()">🔄 次の車両へ [完全リセット]</button>
+</footer>
+
+<div id="modal-container" class="modal-bg">
+  <div class="modal-window">
+      <div class="modal-header">
+          <h3 id="modal-title">TACTICAL DASHBOARD</h3>
+          <button class="btn-close" onclick="closeModal()">閉じる</button>
+      </div>
+      <div id="modal-body" class="modal-body">
+      </div>
+  </div>
+</div>
+
+<script type="module">
+  import * as THREE from 'three';
+  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+  // ==========================================
+  // メモリ管理: MediaResourceManager
+  // ==========================================
+  class MediaResourceManager {
+      constructor() {
+          this.pendingObjectUrls = new Set();
+      }
+
+      bindVideoSafely(file, videoElement) {
+          const objectUrl = URL.createObjectURL(file);
+          this.pendingObjectUrls.add(objectUrl);
+          videoElement.src = objectUrl;
+          videoElement.load();
+
+          const onLoaded = () => {
+              URL.revokeObjectURL(objectUrl);
+              this.pendingObjectUrls.delete(objectUrl);
+              console.log(`[Memory GC] Blob URIを安全に解放しました`);
+              cleanupListeners();
+          };
+
+          const onError = () => {
+              URL.revokeObjectURL(objectUrl);
+              this.pendingObjectUrls.delete(objectUrl);
+              console.error(`[Memory GC] エラー発生のためBlob URIを解放しました`);
+              cleanupListeners();
+          };
+
+          const cleanupListeners = () => {
+              videoElement.removeEventListener('loadedmetadata', onLoaded);
+              videoElement.removeEventListener('error', onError);
+          };
+
+          videoElement.addEventListener('loadedmetadata', onLoaded, { once: true });
+          videoElement.addEventListener('error', onError, { once: true });
+      }
+
+      resetWorkspace(scene, renderer) {
+          if (this.pendingObjectUrls.size > 0) {
+              for (const url of this.pendingObjectUrls) {
+                  URL.revokeObjectURL(url);
+              }
+              this.pendingObjectUrls.clear();
+              console.log('[Memory GC] 保留中のBlob URIを強制解放しました。');
+          }
+
+          if (scene) {
+              scene.traverse((object) => {
+                  if (!object.isMesh) return;
+                  if (object.geometry) object.geometry.dispose();
+                  if (object.material) {
+                      const materials = Array.isArray(object.material) ? object.material : [object.material];
+                      for (const material of materials) {
+                          for (const key of Object.keys(material)) {
+                              const value = material[key];
+                              if (value && typeof value === 'object' && 'minFilter' in value) {
+                                  value.dispose();
+                              }
+                          }
+                          material.dispose();
+                      }
+                  }
+              });
+              scene.clear();
+          }
+
+          if (renderer) {
+              renderer.renderLists.dispose();
+          }
+          console.log('[Memory GC] ワークスペースの初期化完了。VRAMを安全に確保しました。');
+      }
+  }
+  window.mediaManager = new MediaResourceManager();
+
+  // ==========================================
+  // ネットワーク堅牢化: RobustVideoUploader
+  // ==========================================
+  class NetworkError extends Error { constructor(message) { super(message); this.name = 'NetworkError'; } }
+  class ServerError extends Error { constructor(status, message) { super(message); this.name = 'ServerError'; this.status = status; } }
+  class ClientError extends Error { constructor(status, message) { super(message); this.name = 'ClientError'; this.status = status; } }
+
+  class RobustVideoUploader {
+      constructor(apiKey, maxConcurrency = 2) {
+          this.apiKey = apiKey;
+          this.maxConcurrency = maxConcurrency;
+          this.baseUrl = 'https://generativelanguage.googleapis.com';
+      }
+
+      sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+
+      calculateJitteredDelay(attempt) {
+          const baseDelay = 1000;
+          const maxDelay = 32000;
+          const exponentialDelay = Math.min(maxDelay, baseDelay * Math.pow(2, attempt));
+          return Math.floor(Math.random() * exponentialDelay);
+      }
+
+      async safeFetch(url, options) {
+          let response;
+          try {
+              response = await fetch(url, options);
+          } catch (error) {
+              throw new NetworkError(`通信切断: ${error.message}`);
+          }
+          if (!response.ok) {
+              if (response.status >= 500 || response.status === 429) {
+                  throw new ServerError(response.status, `サーバー過負荷 (${response.status})`);
+              } else {
+                  throw new ClientError(response.status, `要求エラー (${response.status})`);
+              }
+          }
+          return response;
+      }
+
+      async executeWithRetry(taskFn, maxAttempts = 4) {
+          let lastError;
+          for (let attempt = 0; attempt < maxAttempts; attempt++) {
+              try {
+                  return await taskFn();
+              } catch (error) {
+                  lastError = error;
+                  if (error instanceof ClientError) {
+                      console.error(`[Upload] リトライ不可: ${error.message}`);
+                      throw error; 
+                  }
+                  if (attempt === maxAttempts - 1) break;
+                  const delayMs = this.calculateJitteredDelay(attempt);
+                  console.warn(`[Upload] 一時エラー (${error.message})。${delayMs}ms後に再試行...`);
+                  await this.sleep(delayMs);
+              }
+          }
+          throw lastError;
+      }
+
+      async uploadSingleVideo(file) {
+          return this.executeWithRetry(async () => {
+              const initUrl = `${this.baseUrl}/upload/v1beta/files?key=${this.apiKey}`;
+              const initHeaders = {
+                  'X-Goog-Upload-Protocol': 'resumable',
+                  'X-Goog-Upload-Command': 'start',
+                  'X-Goog-Upload-Header-Content-Length': file.size.toString(),
+                  'X-Goog-Upload-Header-Content-Type': file.type || 'video/mp4',
+                  'Content-Type': 'application/json'
+              };
+              const metadataPayload = JSON.stringify({ file: { display_name: file.name } });
+
+              const initResponse = await this.safeFetch(initUrl, {
+                  method: 'POST', headers: initHeaders, body: metadataPayload
+              });
+
+              const uploadUri = initResponse.headers.get('x-goog-upload-url');
+              if (!uploadUri) throw new ServerError(500, "セッションURI取得失敗");
+
+              const uploadHeaders = {
+                  'X-Goog-Upload-Command': 'upload, finalize',
+                  'X-Goog-Upload-Offset': '0',
+                  'Content-Length': file.size.toString(),
+              };
+
+              const uploadResponse = await this.safeFetch(uploadUri, {
+                  method: 'POST', headers: uploadHeaders, body: file
+              });
+
+              const responseData = await uploadResponse.json();
+              return responseData.file.uri; 
+          });
+      }
+
+      async processBatch(fileArray) {
+          let index = 0;
+          const results = [];
+          const executing = [];
+
+          const enqueue = async () => {
+              if (index === fileArray.length) return;
+              const file = fileArray[index++];
+              const uploadTask = this.uploadSingleVideo(file)
+                  .then(uri => ({ status: 'fulfilled', fileName: file.name, uri }))
+                  .catch(error => ({ status: 'rejected', fileName: file.name, reason: error.message }));
+              
+              results.push(uploadTask);
+              executing.push(uploadTask);
+
+              const cleanTask = uploadTask.finally(() => {
+                  executing.splice(executing.indexOf(uploadTask), 1);
+              });
+
+              if (executing.length >= this.maxConcurrency) {
+                  await Promise.race(executing);
+              }
+              await enqueue();
+          };
+
+          await enqueue();
+          return Promise.all(results);
+      }
+  }
+
+
+  // ==========================================
+  // 以下、既存ロジックおよびソナー周波数解析ロジック
+  // ==========================================
+  class SafeSpeechManager {
+      constructor() {
+          this.synth = window.speechSynthesis;
+          this.currentUtterance = null;
+          this.isSpeaking = false;
+          this.lastSpeakTime = 0;
+          this.cooldownMs = 3000;
+          this.watchdogTimer = null;
+          if (this.synth) this.synth.cancel();
+      }
+      speak(text) {
+          if (!this.synth || !window.AppState.voiceEnabled) return;
+          const now = performance.now();
+          if (now - this.lastSpeakTime < this.cooldownMs) return;
+          this.lastSpeakTime = now;
+          this.isSpeaking = true;
+          this._clearWatchdog();
+          this.synth.cancel();
+          setTimeout(() => { this._executeSpeak(text); }, 100);
+      }
+      _executeSpeak(text) {
+          this.currentUtterance = new SpeechSynthesisUtterance(text);
+          this.currentUtterance.rate = 1.0; 
+          this.currentUtterance.pitch = 1.0;
+          this.currentUtterance.volume = 1.0;
+          this.currentUtterance.lang = 'ja-JP';
+          const voices = this.synth.getVoices();
+          const maleVoice = voices.find(v => v.lang === 'ja-JP' && (v.name.includes('Male') || v.name.includes('男性')));
+          if (maleVoice) this.currentUtterance.voice = maleVoice;
+
+          this.currentUtterance.onstart = async () => {
+              this.isSpeaking = true;
+              if (window.globalAudioContext && window.globalAudioContext.state === 'running') {
+                  await window.globalAudioContext.suspend();
+              }
+              const dynamicTimeout = Math.max(3000, text.length * 250 + 3000);
+              this.watchdogTimer = setTimeout(() => { this._forceReset(); }, dynamicTimeout);
+          };
+
+          const cleanupAndResume = async () => {
+              this._cleanup();
+              if (window.globalAudioContext && window.globalAudioContext.state === 'suspended') {
+                  await window.globalAudioContext.resume();
+              }
+          };
+
+          this.currentUtterance.onend = cleanupAndResume;
+          this.currentUtterance.onerror = cleanupAndResume;
+          this.synth.speak(this.currentUtterance);
+      }
+      _cleanup() { this.isSpeaking = false; this._clearWatchdog(); }
+      async _forceReset() {
+          this.synth.cancel(); this.isSpeaking = false; this._clearWatchdog();
+          if (window.globalAudioContext && window.globalAudioContext.state === 'suspended') { await window.globalAudioContext.resume(); }
+      }
+      _clearWatchdog() { if (this.watchdogTimer) { clearTimeout(this.watchdogTimer); this.watchdogTimer = null; } }
+  }
+
+  window.safeSpeechManager = new SafeSpeechManager();
+  window.speakText = (text) => window.safeSpeechManager.speak(text);
+
+  window.toggleVoice = () => { 
+      window.AppState.voiceEnabled = !window.AppState.voiceEnabled; 
+      const btn = document.getElementById('btn-voice');
+      if (window.AppState.voiceEnabled) {
+          btn.innerText = '🔊'; window.speakText("音声ナビゲーションを有効にしました");
+          btn.classList.add('active');
+      } else {
+          btn.innerText = '🔇'; window.speechSynthesis.cancel();
+          btn.classList.remove('active');
+      }
+  };
+
+  class VUMeterRenderer {
+      constructor(canvasId) {
+          this.canvas = document.getElementById(canvasId);
+          this.ctx = this.canvas.getContext('2d', { alpha: true });
+          this.dpr = window.devicePixelRatio || 1;
+          this.vTarget = 0; this.vDisplay = 0;
+          this.resize = this.resize.bind(this);
+          window.addEventListener('resize', this.resize);
+          this.resize();
+          this.animate = this.animate.bind(this);
+          requestAnimationFrame(this.animate);
+      }
+      resize() {
+          const rect = this.canvas.parentElement.getBoundingClientRect();
+          this.width = rect.width; this.height = rect.height || 120;
+          this.canvas.width = this.width * this.dpr; this.canvas.height = this.height * this.dpr;
+          this.ctx.scale(this.dpr, this.dpr);
+      }
+      setScore(score) { this.vTarget = Math.max(-1.0, Math.min(1.0, score)); }
+      animate() {
+          requestAnimationFrame(this.animate);
+          let alpha = Math.abs(this.vTarget) > Math.abs(this.vDisplay) ? 0.2 : 0.85;
+          this.vDisplay = (alpha * this.vDisplay) + ((1 - alpha) * this.vTarget);
+          if (Math.abs(this.vDisplay) < 0.005) this.vDisplay = 0;
+          
+          this.ctx.clearRect(0, 0, this.width, this.height);
+
+          if (Math.abs(this.vDisplay) < 0.01) return;
+
+          const maxBarLength = (this.width / 2) - 20;
+          const barLength = Math.abs(this.vDisplay) * maxBarLength;
+          const dir = this.vDisplay > 0 ? 1 : -1;
+          const midX = this.width / 2;
+          const midY = this.height / 2;
+          
+          let color = '#00ffaa'; 
+          if (this.vDisplay > 0.3) color = '#ff0033'; 
+          else if (this.vDisplay > 0.1) color = '#ffb700'; 
+          else if (this.vDisplay < -0.3) color = '#0055ff'; 
+          else if (this.vDisplay < -0.1) color = '#00f2ff'; 
+
+          this.ctx.fillStyle = color; this.ctx.shadowBlur = 15; this.ctx.shadowColor = color;
+          
+          if (dir > 0) { this.ctx.fillRect(midX, midY - 25, barLength, 50); } 
+          else { this.ctx.fillRect(midX - barLength, midY - 25, barLength, 50); }
+          this.ctx.shadowBlur = 0; 
+      }
+  }
+  window.vuMeter = new VUMeterRenderer('vu-meter');
+
+  const sonarProcessorCode = `
+  class SonarProcessor extends AudioWorkletProcessor {
+      constructor() {
+          super();
+          this.fftSize = 1024;
+          this.buffer = new Float32Array(this.fftSize);
+          this.bufferIndex = 0;
+          this.freeBuffers = [];
+          this.hitCooldown = 0;
+          this.sampleRate = 48000;
+
+          this.cosTable = new Float32Array(this.fftSize);
+          this.sinTable = new Float32Array(this.fftSize);
+          for (let i = 0; i < this.fftSize; i++) {
+              this.cosTable[i] = Math.cos(-2 * Math.PI * i / this.fftSize);
+              this.sinTable[i] = Math.sin(-2 * Math.PI * i / this.fftSize);
+          }
+
+          this.port.onmessage = (event) => {
+              if (event.data.type === 'INIT_BUFFERS' || event.data.type === 'RECYCLE_BUFFER') {
+                  this.freeBuffers.push(event.data.buffer);
+              }
+          };
+      }
+
+      reverseBits(x, bits) {
+          let y = 0;
+          for (let i = 0; i < bits; i++) {
+              y = (y << 1) | (x & 1);
+              x >>= 1;
+          }
+          return y;
+      }
+
+      process(inputs) {
+          const input = inputs[0];
+          if (!input || !input[0]) return true;
+          const channelData = input[0];
+
+          for (let i = 0; i < channelData.length; i++) {
+              this.buffer[this.bufferIndex++] = channelData[i];
+              if (this.bufferIndex >= this.fftSize) {
+                  this.analyzeBuffer();
+                  this.bufferIndex = 0;
+              }
+          }
+          if (this.hitCooldown > 0) this.hitCooldown -= channelData.length;
+          return true;
+      }
+
+      analyzeBuffer() {
+          if (this.hitCooldown > 0 || this.freeBuffers.length === 0) return;
+
+          let energy = 0;
+          for (let i = 0; i < this.fftSize; i++) { energy += this.buffer[i] * this.buffer[i]; }
+          if (energy < 1.0) return;
+
+          let real = new Float32Array(this.fftSize);
+          let imag = new Float32Array(this.fftSize);
+          for (let i = 0; i < this.fftSize; i++) {
+              let multiplier = 0.5 * (1 - Math.cos(2 * Math.PI * i / (this.fftSize - 1)));
+              real[i] = this.buffer[i] * multiplier;
+              imag[i] = 0;
+          }
+
+          let bits = Math.log2(this.fftSize);
+          for (let i = 0; i < this.fftSize; i++) {
+              let j = this.reverseBits(i, bits);
+              if (j > i) { let temp = real[i]; real[i] = real[j]; real[j] = temp; }
+          }
+          for (let size = 2; size <= this.fftSize; size *= 2) {
+              let halfsize = size / 2;
+              let tablestep = this.fftSize / size;
+              for (let i = 0; i < this.fftSize; i += size) {
+                  for (let j = i, k = 0; j < i + halfsize; j++, k += tablestep) {
+                      let tpre = real[j + halfsize] * this.cosTable[k] - imag[j + halfsize] * this.sinTable[k];
+                      let tpim = real[j + halfsize] * this.sinTable[k] + imag[j + halfsize] * this.cosTable[k];
+                      real[j + halfsize] = real[j] - tpre;
+                      imag[j + halfsize] = imag[j] - tpim;
+                      real[j] += tpre;
+                      imag[j] += tpim;
+                  }
+              }
+          }
+
+          let sumMags = 0;
+          let sumFreqMags = 0;
+          let maxMag = 0;
+          let maxBin = 0;
+          let magnitudes = new Float32Array(this.fftSize / 2);
+
+          for (let i = 0; i < this.fftSize / 2; i++) {
+              let mag = Math.sqrt(real[i] * real[i] + imag[i] * imag[i]);
+              magnitudes[i] = mag;
+              let freq = i * this.sampleRate / this.fftSize;
+              if (freq > 2000 && freq < 6500) {
+                  sumMags += mag;
+                  sumFreqMags += freq * mag;
+                  if (mag > maxMag) { maxMag = mag; maxBin = i; }
+              }
+          }
+
+          if (sumMags === 0) return;
+
+          let spectralCentroid = sumFreqMags / sumMags;
+          let p = 0;
+          if (maxBin > 0 && maxBin < (this.fftSize / 2) - 1) {
+              let a = magnitudes[maxBin - 1]; let b = magnitudes[maxBin]; let c = magnitudes[maxBin + 1];
+              p = 0.5 * (a - c) / (a - 2 * b + c);
+          }
+          let peakFreq = (maxBin + p) * this.sampleRate / this.fftSize;
+
+          const buffer = this.freeBuffers.pop();
+          const view = new Float32Array(buffer);
+          view[0] = peakFreq; 
+          view[1] = spectralCentroid; 
+          
+          this.port.postMessage({ type: 'HIT', buffer: buffer }, [buffer]);
+          this.hitCooldown = this.sampleRate * 0.15; 
+      }
+  }
+  registerProcessor('sonar-processor', SonarProcessor);
+  `;
+
+  const sonarBlob = new Blob([sonarProcessorCode], { type: 'application/javascript' });
+  const sonarWorkletUrl = URL.createObjectURL(sonarBlob);
+
+  class RelativePDRMonitor {
+      constructor(audioCtx, stream) {
+          this.audioCtx = audioCtx;
+          this.stream = stream;
+          this.source = this.audioCtx.createMediaStreamSource(this.stream);
+          
+          this.filterHP1 = this.audioCtx.createBiquadFilter();
+          this.filterHP1.type = 'highpass';
+          this.filterHP1.frequency.value = 2500;
+          this.filterHP1.Q.value = 0.7071;
+
+          this.filterHP2 = this.audioCtx.createBiquadFilter();
+          this.filterHP2.type = 'highpass';
+          this.filterHP2.frequency.value = 2500;
+          this.filterHP2.Q.value = 0.7071;
+
+          this.filterLP = this.audioCtx.createBiquadFilter();
+          this.filterLP.type = 'lowpass';
+          this.filterLP.frequency.value = 6000;
+          this.filterLP.Q.value = 0.7071;
+
+          this.workletNode = null;
+          this.isRunning = false;
+          
+          this.baselineFreq = 0;
+          this.calibrationQueue = [];
+          this.isCalibrating = false;
+
+          this.bufferPool = [
+              new ArrayBuffer(Float32Array.BYTES_PER_ELEMENT * 2),
+              new ArrayBuffer(Float32Array.BYTES_PER_ELEMENT * 2)
+          ];
+          this.initWorklet();
+      }
+
+      async initWorklet() {
+          try {
+              await this.audioCtx.audioWorklet.addModule(sonarWorkletUrl);
+              this.workletNode = new AudioWorkletNode(this.audioCtx, 'sonar-processor');
+              
+              this.bufferPool.forEach(buffer => {
+                  this.workletNode.port.postMessage({ type: 'INIT_BUFFERS', buffer: buffer }, [buffer]);
+              });
+              
+              this.workletNode.port.onmessage = (event) => {
+                  if (event.data.type === 'HIT' && this.isRunning) {
+                      const buffer = event.data.buffer;
+                      const view = new Float32Array(buffer);
+                      const compositeFreq = (view[0] * 0.7) + (view[1] * 0.3);
+                      
+                      if (this.isCalibrating) {
+                          this.calibrationQueue.push(compositeFreq);
+                          if (this.calibrationQueue.length >= 5) {
+                              this.calibrationQueue.sort((a,b) => a - b);
+                              this.baselineFreq = this.calibrationQueue[Math.floor(this.calibrationQueue.length / 2)];
+                              this.isCalibrating = false;
+                              window.speakText("基準値を" + Math.round(this.baselineFreq) + "ヘルツでロックしました");
+                              const btnCalib = document.getElementById('btn-calibrate');
+                              if(btnCalib) {
+                                  btnCalib.innerText = "🎯 ロック解除";
+                                  btnCalib.classList.add('active');
+                              }
+                          } else {
+                              window.speakText(this.calibrationQueue.length + "回目");
+                          }
+                      } else {
+                          let tensionScore = 0;
+                          if (this.baselineFreq > 0) {
+                              let percentDiff = (compositeFreq - this.baselineFreq) / this.baselineFreq;
+                              tensionScore = Math.tanh(percentDiff * 15.0);
+                          } else {
+                              tensionScore = 0.05;
+                          }
+
+                          if (window.vuMeter && typeof window.vuMeter.setScore === 'function') {
+                              window.vuMeter.setScore(tensionScore);
+                          }
+                          
+                          const labelsCyber = document.querySelector('.vu-labels-cyber');
+                          if (labelsCyber) {
+                              if(tensionScore > 0.3) labelsCyber.style.textShadow = "0 0 10px var(--red-glow)";
+                              else if (tensionScore < -0.3) labelsCyber.style.textShadow = "0 0 10px var(--cyan-glow)";
+                              else labelsCyber.style.textShadow = "0 0 10px var(--green-glow)";
+                              setTimeout(() => { 
+                                  if (window.vuMeter) window.vuMeter.setScore(0); 
+                                  labelsCyber.style.textShadow = ""; 
+                              }, 500);
+                          }
+                      }
+                      this.workletNode.port.postMessage({ type: 'RECYCLE_BUFFER', buffer: buffer }, [buffer]);
+                  }
+              };
+              
+              this.source.connect(this.filterHP1);
+              this.filterHP1.connect(this.filterHP2);
+              this.filterHP2.connect(this.filterLP);
+              this.filterLP.connect(this.workletNode);
+
+          } catch (e) {
+              console.error("[Sonar] Init Error:", e);
+              alert("ソナーの初期化に失敗しました。");
+          }
+      }
+      
+      start() { if(!this.isRunning) this.isRunning = true; }
+      
+      stop() {
+          if (this.stream) this.stream.getTracks().forEach(t => t.stop());
+          if (this.workletNode) {
+              this.workletNode.disconnect();
+              this.workletNode.port.onmessage = null;
+          }
+          if (this.filterHP1) this.filterHP1.disconnect();
+          if (this.filterHP2) this.filterHP2.disconnect();
+          if (this.filterLP) this.filterLP.disconnect();
+          this.isRunning = false;
+      }
+
+      startCalibration() { 
+          if (this.baselineFreq > 0) {
+              this.baselineFreq = 0;
+              this.calibrationQueue = [];
+              this.isCalibrating = false;
+              window.speakText("フラット記憶をリセットしました");
+              const btnCalib = document.getElementById('btn-calibrate');
+              if(btnCalib) {
+                  btnCalib.innerText = "🎯 フラット記憶";
+                  btnCalib.classList.remove('active');
+              }
+          } else {
+              this.isCalibrating = true;
+              this.calibrationQueue = [];
+              window.speakText("フラットな面を5回タッピングしてください");
+          }
+      }
+  }
+
+  window.globalAudioContext = null;
+  let sonarMonitor = null;
+
+  window.toggleSonar = async () => {
+      const btn = document.getElementById('btn-sonar');
+      if (sonarMonitor && sonarMonitor.isRunning) {
+          sonarMonitor.stop();
+          btn.classList.remove('active');
+          btn.innerText = "🎧 ソナー起動";
+          window.speakText("ソナーを停止しました。");
+          return;
+      }
+      if (!window.globalAudioContext) {
+          window.globalAudioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000, latencyHint: 'interactive' });
+      }
+      if (window.globalAudioContext.state === 'suspended') await window.globalAudioContext.resume();
+      try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+              audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, latency: 0 }
+          });
+          sonarMonitor = new RelativePDRMonitor(window.globalAudioContext, stream);
+          sonarMonitor.start();
+          btn.classList.add('active');
+          btn.innerText = "🎧 監視中";
+      } catch (e) { alert("マイクエラー: " + e.message); }
+  };
+  
+  window.startCalibration = () => {
+      if(sonarMonitor && sonarMonitor.isRunning) { sonarMonitor.startCalibration(); } 
+      else { alert("先にソナーを起動してください"); }
+  };
+
+  class THotboxPacingController {
+      constructor() {
+          this.audioCtx = null;
+          this.state = 'IDLE';
+          this.heatTimer = null;
+          this.pulseInterval = null;
+          this.cooldownInterval = null;
+          this.onStateChange = null;
+      }
+
+      initAudio() {
+          if(!this.audioCtx) {
+              const AudioContext = window.AudioContext || window.webkitAudioContext;
+              this.audioCtx = new AudioContext();
+          }
+          if(this.audioCtx.state === 'suspended') this.audioCtx.resume();
+      }
+
+      beep(freq, type, duration, vol=0.1) {
+          if(!this.audioCtx) return;
+          const osc = this.audioCtx.createOscillator();
+          const gain = this.audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.audioCtx.currentTime);
+          gain.gain.setValueAtTime(vol, this.audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(this.audioCtx.destination);
+          osc.start();
+          osc.stop(this.audioCtx.currentTime + duration);
+      }
+
+      startHeating() {
+          if (this.state !== 'IDLE') return;
+          this.initAudio();
+          this.state = 'HEATING';
+          if(this.onStateChange) this.onStateChange(this.state, 1500);
+
+          let ticks = 0;
+          this.beep(880, 'sine', 0.2);
+          this.pulseInterval = setInterval(() => {
+              ticks++;
+              if(ticks < 3) this.beep(880, 'sine', 0.2);
+          }, 500);
+
+          this.heatTimer = setTimeout(() => {
+              this.stopHeating(true);
+          }, 1500);
+      }
+
+      stopHeating(forced = false) {
+          if (this.state !== 'HEATING') return;
+          clearInterval(this.pulseInterval);
+          clearTimeout(this.heatTimer);
+
+          if(forced) {
+              this.beep(440, 'sawtooth', 1.0, 0.3);
+              if('vibrate' in navigator) navigator.vibrate([200, 100, 200]);
+          }
+
+          this.startCooldown();
+      }
+
+      startCooldown() {
+          this.state = 'COOLDOWN';
+          let timeLeft = 8000;
+          if(this.onStateChange) this.onStateChange(this.state, timeLeft);
+
+          this.cooldownInterval = setInterval(() => {
+              timeLeft -= 1000;
+              if(timeLeft > 0) {
+                  this.beep(600, 'square', 0.05, 0.05);
+                  if(this.onStateChange) this.onStateChange(this.state, timeLeft);
+              } else {
+                  clearInterval(this.cooldownInterval);
+                  this.beep(1200, 'sine', 0.5, 0.2);
+                  this.state = 'IDLE';
+                  if(this.onStateChange) this.onStateChange(this.state, 0);
+              }
+          }, 1000);
+      }
+  }
+
+  let hotboxController = new THotboxPacingController();
+  window.startHotbox = () => hotboxController.startHeating();
+  window.stopHotbox = () => hotboxController.stopHeating(false);
+
+  window.setupHotboxUI = () => {
+      const btn = document.getElementById('btn-hotbox');
+      const status = document.getElementById('hotbox-status');
+      if(!btn || !status) return;
+
+      hotboxController.onStateChange = (state, time) => {
+          if (state === 'HEATING') {
+              btn.classList.remove('cooldown');
+              status.className = 'hotbox-status heating';
+              status.innerText = '🔥 加熱中... (1.5秒リミット)';
+          } else if (state === 'COOLDOWN') {
+              btn.classList.add('cooldown');
+              status.className = 'hotbox-status cooldown';
+              status.innerText = '❄️ 冷却ロック中: 残り ' + (time/1000) + '秒';
+          } else {
+              btn.classList.remove('cooldown');
+              status.className = 'hotbox-status';
+              status.innerText = 'IDLE - 待機中';
+          }
+      };
+      if(hotboxController.state === 'COOLDOWN') hotboxController.onStateChange('COOLDOWN', 8000);
+  };
+
+  const initialTools = [
+      "1番: テキーラ 65cm", "2番: グリーングルー", "3番: デントリーパー 45cm", "4番: デントリーパー 70cm",
+      "5番: テキーラ 40cm", "6番: コールドグルー", "7番: ブレンディングハンマー", "8番: ブレンディングハンマー先端",
+      "9番: ブレンディングハンマー先端", "10番: ロングブレンディングハンマー", "11番: ブレンディングハンマー先端",
+      "12番: ブレンディングハンマー先端", "13番: ブレンディングハンマー先端 PEEK", "14番: ブレンディングハンマー先端 レザー",
+      "15番: A-1 Tool 5603", "16番: A-1 Tool 5604", "T-ホットボックス (U字チップ)"
+  ].map(name => ({ id: Date.now() + Math.random(), name, image: null }));
+
+  const savedSession = JSON.parse(localStorage.getItem('dio_session_v955_final')) || {};
+
+  window.AppState = {
+      apiKey: localStorage.getItem('dio_api_key_v955_final') || '',
+      tools: JSON.parse(localStorage.getItem('dio_tools_v955_final')) || initialTools,
+      aiMode: savedSession.aiMode || 'right',
+      phase: savedSession.phase || 'start',
+      material: savedSession.material || 'Standard Steel',
+      temperature: savedSession.temperature || '20',
+      voiceEnabled: true,
+      currentVideoFiles: [],
+      uploadedUris: savedSession.uploadedUris || [],
+      chatHistory: savedSession.chatHistory || [],
+      lastDashboardHTML: savedSession.lastDashboardHTML || "",
+      iarPercentage: savedSession.iarPercentage || 0,
+      radarData: savedSession.radarData || null
+  };
+
+  if (window.AppState.tools.length > 0 && typeof window.AppState.tools[0] === 'string') {
+      window.AppState.tools = window.AppState.tools.map(name => ({ id: Date.now() + Math.random(), name, image: null }));
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('input-material').value = window.AppState.material;
+      document.getElementById('input-temp').value = window.AppState.temperature;
+      updateHUD(window.AppState.iarPercentage);
+      ['start', 'mid', 'end'].forEach(id => document.getElementById('btn-ph-'+id).classList.remove('active'));
+      document.getElementById('btn-ph-'+window.AppState.phase).classList.add('active');
+  });
+
+  const saveSession = () => {
+      localStorage.setItem('dio_session_v955_final', JSON.stringify({
+          chatHistory: window.AppState.chatHistory, aiMode: window.AppState.aiMode, phase: window.AppState.phase,
+          material: window.AppState.material, temperature: window.AppState.temperature, uploadedUris: window.AppState.uploadedUris,
+          lastDashboardHTML: window.AppState.lastDashboardHTML, iarPercentage: window.AppState.iarPercentage, radarData: window.AppState.radarData
+      }));
+  };
+
+  window.updateEnv = () => { window.AppState.material = document.getElementById('input-material').value; window.AppState.temperature = document.getElementById('input-temp').value; saveSession(); };
+  window.setPhase = (p) => { window.AppState.phase = p; ['start', 'mid', 'end'].forEach(id => document.getElementById('btn-ph-'+id).classList.remove('active')); document.getElementById('btn-ph-'+p).classList.add('active'); saveSession(); };
+  window.setAiMode = (m) => { window.AppState.aiMode = m; document.getElementById('mode-right').classList.remove('active'); document.getElementById('mode-world').classList.remove('active'); document.getElementById('mode-'+m).classList.add('active'); saveSession(); };
+
+  const showLoader = (msg) => { document.getElementById('loader-msg').innerHTML = msg; document.getElementById('loader').style.display = 'flex'; };
+  const hideLoader = () => { document.getElementById('loader').style.display = 'none'; };
+  const updateHUD = (progress) => {
+      const ring = document.getElementById('ui-ring');
+      ring.style.background = `conic-gradient(var(--cyan-glow) ${progress}%, #222 ${progress}%)`;
+      if (progress < 100 && window.AppState.chatHistory.length > 0) {
+          ring.style.border = '2px solid var(--red-glow)'; ring.style.boxShadow = '0 0 15px rgba(255,0,51,0.5)';
+      } else {
+          ring.style.border = '2px solid #2a3b4c'; ring.style.boxShadow = '0 0 15px rgba(0,242,255,0.4)';
+      }
+      document.getElementById('ui-progress').innerText = progress + '%';
+  };
+
+  window.openModal = (title, bodyHTML) => {
+      document.getElementById('modal-title').innerText = title;
+      document.getElementById('modal-body').innerHTML = bodyHTML;
+      document.getElementById('modal-container').style.display = 'flex';
+      
+      setTimeout(() => { 
+          if(document.getElementById('radar-container') && window.AppState.radarData) {
+              render3DRadar(window.AppState.radarData);
+          }
+          const cm = document.getElementById('dashboard-scroll'); 
+          if(cm) cm.scrollTop = cm.scrollHeight; 
+      }, 100);
+  };
+  window.closeModal = () => { document.getElementById('modal-container').style.display = 'none'; };
+
+  const saveTools = () => localStorage.setItem('dio_tools_v955_final', JSON.stringify(window.AppState.tools));
+
+  window.openToolManager = () => {
+      let html = `<div style="display:flex; flex-direction:column; height:100%;">
+          <div style="font-size:11px; color:var(--text-gray); margin-bottom:10px; padding:15px; flex-shrink:0;">画像は自動圧縮されます</div>
+          <div id="tool-list" style="padding:0 15px; flex:1; overflow-y:auto; padding-bottom:20px;">`;
+      window.AppState.tools.forEach(t => {
+          const imgSrc = t.image ? `<img src="${t.image}" style="width:100%; height:100%; object-fit:cover;">` : 'NoImg';
+          html += `
+          <div class="tool-item" style="display: flex; align-items: center; background: rgba(0,0,0,0.4); border: 1px solid var(--panel-border); padding: 8px; border-radius: 6px; gap: 10px; margin-bottom: 8px;">
+              <label class="tool-img" style="width: 40px; height: 40px; background: #0a1118; border-radius: 4px; display: flex; justify-content: center; align-items: center; font-size: 10px; color: #555; overflow: hidden; cursor: pointer; border: 1px solid #1e293b;" title="写真を登録">
+                  ${imgSrc}
+                  <input type="file" accept="image/*" onchange="window.uploadToolImage(${t.id}, this)" style="display:none;">
+              </label>
+              <div class="tool-name" style="flex: 1; color: #fff; font-size: 13px;">${t.name}</div>
+              <button class="btn-tool-del" onclick="window.deleteTool(${t.id})" style="background: rgba(255,0,51,0.2); color: #ffcccc; border: 1px solid var(--red-glow); border-radius: 4px; padding: 5px 8px; font-size: 11px; cursor: pointer;">削除</button>
+          </div>`;
+      });
+      html += `</div>
+          <div class="add-tool-box" style="display: flex; gap: 8px; background: rgba(10,17,24,0.95); padding: 15px; border-top: 1px solid var(--cyan-glow); flex-shrink:0;">
+              <input type="text" id="new-tool-name" placeholder="例: A-1 Tool 1234" style="flex:1; background:#05080c; color:#fff; border:1px solid var(--panel-border); padding:8px; border-radius:4px;">
+              <button class="btn-send" onclick="window.addTool()" style="background: var(--cyan-glow); color: #000; border: none; padding: 0 15px; font-weight: bold; border-radius: 6px; cursor: pointer;">追加</button>
+          </div>
+      </div>`;
+      window.openModal("🔧 ツール管理", html);
+  };
+
+  window.addTool = () => {
+      const nameInput = document.getElementById('new-tool-name');
+      const name = nameInput.value ? nameInput.value.trim() : '';
+      if(name) {
+          window.AppState.tools.push({ id: Date.now() + Math.random(), name, image: null });
+          saveTools();
+          window.openToolManager();
+      }
+  };
+
+  window.deleteTool = (id) => {
+      if(confirm("このツールを削除しますか？")) {
+          window.AppState.tools = window.AppState.tools.filter(t => t.id !== id);
+          saveTools();
+          window.openToolManager();
+      }
+  };
+
+  window.uploadToolImage = (id, input) => {
+      if(!input.files[0]) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+              const canvas = document.createElement('canvas');
+              const MAX = 100; let w = img.width, h = img.height;
+              if(w > h) { if(w > MAX) { h *= MAX/w; w = MAX; } } else { if(h > MAX) { w *= MAX/h; h = MAX; } }
+              canvas.width = w; canvas.height = h;
+              canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+              const base64 = canvas.toDataURL('image/jpeg', 0.5);
+              const t = window.AppState.tools.find(t => t.id === id);
+              if(t) { t.image = base64; saveTools(); window.openToolManager(); }
+          };
+          img.src = e.target.result;
+      };
+      reader.readAsDataURL(input.files[0]);
+  };
+
+  window.openSettings = () => {
+      window.openModal("⚙️ SYSTEM SETTINGS", `
+          <div style="padding:20px;">
+              <label style="font-size:14px; color:var(--cyan-glow); margin-bottom:10px; display:block; font-weight:bold;">Gemini API Key</label>
+              <input type="password" id="input-api-key" value="${window.AppState.apiKey}" style="width:100%; padding:16px; background:#05080c; color:var(--cyan-glow); border:2px solid var(--panel-border); border-radius:8px; box-sizing:border-box; margin-bottom:20px; font-size:16px;" placeholder="AIzaSy...">
+              <button class="btn btn-execute" style="width:100%;" onclick="window.saveSettings()">💾 設定を保存</button>
+          </div>
+      `);
+  };
+  window.saveSettings = () => { const k = document.getElementById('input-api-key').value.trim(); if(k) { window.AppState.apiKey = k; localStorage.setItem('dio_api_key_v955_final', k); alert("保存しました"); window.closeModal(); } };
+
+  document.getElementById('file-detail').addEventListener('change', (e) => {
+      const files = Array.from(e.target.files);
+      if(files.length === 0) return;
+      document.getElementById('icon-placeholder').style.display = 'none';
+      const pv = document.getElementById('media-preview');
+      const badge = document.getElementById('multi-file-badge');
+      window.AppState.currentVideoFiles = files;
+      
+      window.mediaManager.bindVideoSafely(files[0], pv);
+      pv.style.display = 'block';
+      
+      badge.innerText = files.length + '本の動画をセット完了';
+      badge.style.display = 'block';
+  });
+
+  window.resetData = () => {
+      if(confirm("データを完全にリセットし、次の車両に移りますか？")) {
+          if (sonarMonitor && sonarMonitor.stream && typeof sonarMonitor.stream.getTracks === 'function') {
+              sonarMonitor.stream.getTracks().forEach(track => track.stop());
+          }
+
+          if (window.AppState && Array.isArray(window.AppState.uploadedUris) && window.AppState.uploadedUris.length > 0) {
+              const urisToDelete = [...window.AppState.uploadedUris];
+              window.AppState.uploadedUris = [];
+              urisToDelete.forEach(uri => {
+                  fetch('https://generativelanguage.googleapis.com/v1beta/' + uri, {
+                      method: 'DELETE',
+                      headers: { 'x-goog-api-key': window.AppState.apiKey }
+                  }).catch(error => console.warn('Delete failed', error));
+              });
+          }
+
+          const container = document.getElementById('radar-container');
+          window.mediaManager.resetWorkspace(container?._threeRef?.scene, container?._threeRef?.renderer);
+
+          window.AppState.currentVideoFiles = []; window.AppState.chatHistory = []; window.AppState.lastDashboardHTML = ""; window.AppState.iarPercentage = 0; window.AppState.radarData = null;
+          if (sonarMonitor) { sonarMonitor.stop(); sonarMonitor = null; }
+          localStorage.removeItem('dio_session_v955_final');
+          document.getElementById('icon-placeholder').style.display = 'flex';
+          document.getElementById('media-preview').style.display = 'none'; document.getElementById('media-preview').src = "";
+          document.getElementById('multi-file-badge').style.display = 'none'; updateHUD(0); window.closeModal();
+      }
+  };
+
+  const waitForVideoProcessing = async (fileName) => {
+      const startTime = Date.now();
+      while(true) {
+          if (Date.now() - startTime > 120000) throw new Error("解析タイムアウト");
+          const res = await fetch('https://generativelanguage.googleapis.com/v1beta/' + fileName + '?key=' + window.AppState.apiKey);
+          const data = await res.json();
+          if(data.state === 'ACTIVE') return;
+          if(data.state === 'FAILED') throw new Error("API側で処理失敗");
+          await new Promise(r => setTimeout(r, 2000));
+      }
+  };
+
+  function render3DRadar(data) {
+      const container = document.getElementById('radar-container');
+      if (!container) return;
+
+      if (container._threeRef) {
+          if(container._threeRef.rafId) cancelAnimationFrame(container._threeRef.rafId);
+          container._threeRef.scene.traverse((c) => {
+              if (c.isMesh || c.isLineSegments || c.isArrowHelper) {
+                  if (c.geometry) c.geometry.dispose();
+                  if (c.material) {
+                      if (Array.isArray(c.material)) c.material.forEach(m => { if(m.map) m.map.dispose(); m.dispose(); });
+                      else { if (c.material.map) c.material.map.dispose(); c.material.dispose(); }
+                  }
+              }
+          });
+          container._threeRef.renderer.dispose();
+          container._threeRef.renderer.forceContextLoss();
+      }
+      container._threeRef = {};
+      container.innerHTML = '';
+
+      const legendHtml = `
+      <div class="heatmap-legend">
+          <div class="legend-item"><div class="legend-color" style="background:var(--red-glow);"></div><span class="legend-text">HIGH (CROWN)</span></div>
+          <div class="legend-item"><div class="legend-color" style="background:#00e5ff;"></div><span class="legend-text">NORMAL (FLAT)</span></div>
+          <div class="legend-item"><div class="legend-color" style="background:#0055ff;"></div><span class="legend-text">LOW (DENT)</span></div>
+      </div>`;
+      container.insertAdjacentHTML('beforeend', legendHtml);
+
+      const width = container.clientWidth || 300;
+      const height = container.clientHeight || 350;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x030406);
+
+      const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 2000);
+      camera.position.set(0, -150, 120);
+      camera.up.set(0, 0, 1);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+      container.appendChild(renderer.domElement);
+
+      container._threeRef.scene = scene;
+      container._threeRef.renderer = renderer;
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+      dirLight.position.set(100, 100, 150);
+      scene.add(dirLight);
+
+      const planeSize = 150; 
+      const texWidth = 200;
+      const texHeight = 200;
+      const size = texWidth * texHeight;
+      const geometry = new THREE.PlaneGeometry(planeSize, planeSize, texWidth - 1, texHeight - 1);
+
+      const floatData = new Float32Array(size);
+      const actualSize = data.dent_size_mm || 35;
+      
+      let dentsList = [];
+      const toLocal = (val) => (val / 100) * planeSize - (planeSize / 2);
+      
+      if (data.dent_center) {
+          dentsList.push({ 
+              P0x: toLocal(data.dent_center.x), 
+              P0y: -toLocal(data.dent_center.y), 
+              depth: data.dent_center.depth * 1.5, 
+              sigmaX: data.dent_center.dent_width_x ? (data.dent_center.dent_width_x * 0.6) : (actualSize * 0.6), 
+              sigmaY: data.dent_center.dent_width_y ? (data.dent_center.dent_width_y * 0.6) : (actualSize * 0.6), 
+              sharpness: data.dent_center.sharpness ? data.dent_center.sharpness : 0.8 
+          });
+      }
+      if (data.crowns && Array.isArray(data.crowns)) {
+          data.crowns.forEach(crown => {
+              dentsList.push({ 
+                  P0x: toLocal(crown.x), 
+                  P0y: -toLocal(crown.y), 
+                  depth: crown.height * 1.5, 
+                  sigmaX: actualSize * 0.4, 
+                  sigmaY: actualSize * 0.4, 
+                  sharpness: crown.sharpness ? crown.sharpness : 0.8 
+              });
+          });
+      }
+
+      const MIN_Z = -40.0;
+      const MAX_Z = 40.0;
+      const RANGE_Z = MAX_Z - MIN_Z;
+      const uint8Data = new Uint8Array(size * 4);
+
+      for (let i = 0; i < size; i++) {
+          const vx = (i % texWidth) / (texWidth - 1) * planeSize - (planeSize / 2);
+          const vy = (Math.floor(i / texWidth)) / (texHeight - 1) * planeSize - (planeSize / 2);
+          let totalZ = 0;
+          
+          const noiseX = Math.sin(vy * 0.2) * 4.0 + Math.sin(vx * 0.1 + vy * 0.1) * 2.0;
+          const noiseY = Math.cos(vx * 0.2) * 4.0 + Math.cos(vx * 0.1 - vy * 0.1) * 2.0;
+
+          dentsList.forEach(d => {
+              const distortedVx = vx + noiseX;
+              const distortedVy = vy + noiseY;
+
+              const distSq = Math.pow((distortedVx - d.P0x) / d.sigmaX, 2) + Math.pow((distortedVy - d.P0y) / d.sigmaY, 2);
+              const dist = Math.sqrt(distSq);
+              if (dist < 3.5) {
+                  const depthNoise = Math.sin(dist * 8.0) * 0.1;
+                  totalZ += (d.depth + depthNoise) * Math.exp(-Math.pow(dist, d.sharpness));
+              }
+          });
+          
+          let v = Math.max(MIN_Z, Math.min(MAX_Z, totalZ)); 
+          let normalized = (v - MIN_Z) / RANGE_Z;
+          let val = normalized * 65535.0;
+          
+          uint8Data[i * 4 + 0] = Math.floor(val / 256.0); 
+          uint8Data[i * 4 + 1] = Math.floor(val % 256.0); 
+          uint8Data[i * 4 + 2] = 0; 
+          uint8Data[i * 4 + 3] = 255;
+      }
+
+      const displacementTexture = new THREE.DataTexture(uint8Data, texWidth, texHeight, THREE.RGBAFormat, THREE.UnsignedByteType);
+      displacementTexture.needsUpdate = true;
+      displacementTexture.minFilter = THREE.LinearFilter;
+      displacementTexture.magFilter = THREE.LinearFilter;
+
+      const shaderMaterial = new THREE.ShaderMaterial({
+          uniforms: THREE.UniformsUtils.merge([ THREE.UniformsLib['lights'], {
+              uDisplacementMap: { value: displacementTexture },
+              maxDepth: { value: Math.abs(data.dent_center ? data.dent_center.depth * 1.5 : 8) }, 
+              maxHeight: { value: (data.crowns && data.crowns.length > 0) ? Math.max(...data.crowns.map(c => c.height * 1.5)) : 5 }
+          }]),
+          vertexShader: `
+              precision highp float;
+              uniform sampler2D uDisplacementMap;
+              varying vec3 vNormal; varying vec3 vViewPosition; varying float vDepth; varying vec2 vUv;
+              
+              float unpackRGToFloat(vec2 rg) { return rg.r + rg.g / 256.0; }
+
+              void main() {
+                  vUv = uv;
+                  vec4 packedData = texture2D(uDisplacementMap, uv);
+                  float normalizedZ = unpackRGToFloat(packedData.rg);
+                  float z = normalizedZ * 80.0 - 40.0;
+                  vDepth = z;
+                  
+                  vec3 pos = position;
+                  pos.z += z;
+                  
+                  float eps = 1.0 / 200.0;
+                  float zx = unpackRGToFloat(texture2D(uDisplacementMap, uv + vec2(eps, 0.0)).rg) * 80.0 - 40.0;
+                  float zy = unpackRGToFloat(texture2D(uDisplacementMap, uv + vec2(0.0, eps)).rg) * 80.0 - 40.0;
+                  vec3 newNormal = normalize(cross(normalize(vec3(1.0, 0.0, (zx - z) * 200.0)), normalize(vec3(0.0, 1.0, (zy - z) * 200.0))));
+                  
+                  vNormal = normalize(normalMatrix * newNormal);
+                  vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+                  vViewPosition = -mvPosition.xyz; 
+                  gl_Position = projectionMatrix * mvPosition;
+              }
+          `,
+          fragmentShader: `
+              precision highp float;
+              uniform float maxDepth; uniform float maxHeight;
+              varying vec3 vNormal; varying vec3 vViewPosition; varying float vDepth; varying vec2 vUv;
+              void main() {
+                  vec2 checkPos = floor(vUv * 25.0);
+                  float checker = mod(checkPos.x + checkPos.y, 2.0);
+                  vec3 colFlat = mix(vec3(0.1, 0.7, 0.3), vec3(0.2, 0.85, 0.4), checker); 
+
+                  vec3 colDent = vec3(0.1, 0.1, 0.95);
+                  vec3 colCrown = vec3(1.0, 0.1, 0.2);
+                  
+                  vec3 color = colFlat;
+                  if (vDepth < -0.1) {
+                      float alpha = clamp(abs(vDepth) / maxDepth, 0.0, 1.0);
+                      color = mix(colFlat, colDent, pow(alpha, 0.6));
+                  } else if (vDepth > 0.1) {
+                      float alpha = clamp(vDepth / maxHeight, 0.0, 1.0);
+                      color = mix(colFlat, colCrown, pow(alpha, 0.6));
+                  }
+
+                  if (vDepth > 0.5 && vDepth < 1.0) { color = mix(color, vec3(1.0, 0.2, 0.2), 0.5); }
+
+                  vec3 normal = normalize(vNormal); 
+                  vec3 lightDir = normalize(vec3(80.0, 120.0, 150.0));
+                  float diff = max(dot(normal, lightDir), 0.0);
+                  
+                  vec3 viewDir = normalize(vViewPosition);
+                  vec3 halfDir = normalize(lightDir + viewDir);
+                  float spec = pow(max(dot(normal, halfDir), 0.0), 64.0);
+                  
+                  gl_FragColor = vec4(color * (diff * 0.7 + 0.5) + vec3(spec * 0.6), 1.0);
+              }
+          `,
+          lights: true, side: THREE.DoubleSide
+      });
+
+      const carPanel = new THREE.Mesh(geometry, shaderMaterial);
+      scene.add(carPanel);
+
+      const arrowHelper = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 0.5), planeSize / 2.5, 0x00f2ff, 12, 6);
+      scene.add(arrowHelper);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = false;
+      controls.maxPolarAngle = Math.PI;
+
+      renderer.render(scene, camera);
+      controls.addEventListener('change', () => { renderer.render(scene, camera); });
+  }
+
+  const renderMasterComms = (data) => {
+      const percent = data.progress_percentage !== undefined ? Math.min(Math.max(data.progress_percentage, 0), 100) : 0;
+      const insight = data.master_insight || "空間の解析を完了しました。作業を開始してください。";
+      const isAngry = insight.includes('警告') || insight.includes('停止') || insight.includes('エラー');
+      const boxStyle = isAngry ? "background: rgba(255, 0, 51, 0.15); border-left-color: var(--red-glow);" : "";
+      const badgeColor = isAngry ? "var(--red-glow)" : "var(--cyan-glow)";
+      return `
+      <div class="master-comms-panel">
+          <div class="progress-section">
+              <div class="progress-header">
+                  <span class="progress-label">REPAIR PROGRESS</span>
+                  <span class="progress-value">${percent}%</span>
+              </div>
+              <div class="progress-bar-container"><div class="progress-bar-fill" style="width: ${percent}%;"></div></div>
+          </div>
+          <div class="master-message-box" style="${boxStyle}">
+              <span class="master-badge" style="color: ${badgeColor};">DIO_CORE_INSIGHT (AI分析結果)</span>
+              <p class="master-text">「${insight}」</p>
+          </div>
+      </div>`;
+  };
+
+  window.executeGeminiAwakened = async (overrideText = null) => {
+      if (window.AppState.currentVideoFiles.length === 0 && window.AppState.uploadedUris.length === 0) { alert("動画がありません。"); return; }
+      if (!window.AppState.apiKey) { alert("APIキーを設定してください。"); window.openSettings(); return; }
+
+      try {
+          if (window.AppState.currentVideoFiles.length > 0) {
+              showLoader("ROBUST UPLOADING...<br><span style='font-size:14px; color:var(--text-gray);'>耐障害アップロードを実行中</span>");
+              
+              const uploader = new RobustVideoUploader(window.AppState.apiKey, 2);
+              const uploadResults = await uploader.processBatch(window.AppState.currentVideoFiles);
+              
+              const successfulUris = [];
+              for (const result of uploadResults) {
+                  if (result.status === 'fulfilled') {
+                      successfulUris.push(result.uri);
+                  } else {
+                      console.error(`[Upload Failed] ${result.fileName}: ${result.reason}`);
+                  }
+              }
+
+              if (successfulUris.length === 0) {
+                  throw new Error("動画のアップロードに完全に失敗しました。通信環境を確認してください。");
+              }
+
+              for (const uri of successfulUris) {
+                  const fileName = uri.split('/').pop();
+                  await waitForVideoProcessing(`files/${fileName}`);
+              }
+
+              window.AppState.uploadedUris.push(...successfulUris); 
+              window.AppState.currentVideoFiles = [];
+              document.getElementById('multi-file-badge').style.display = 'none';
+          }
+
+          showLoader("GENERATING TACTICS...<br><span style='font-size:14px; color:var(--text-gray);'>The Physics Engine が空間を解析中</span>");
+          
+          const toolNames = window.AppState.tools.map(t => t.name).join('、');
+
+          const sysPrompt = `ROLE AND DIRECTIVE
+【役割：DIO_CORE (超特級AIナビゲーター)】
+PDRマスター・金属工学博士として、物理法則に基づき失敗ゼロの指示を出せ。
+
+【利用可能なツール一覧】
+必ず以下のツールから最適なものを選択せよ：
+${toolNames}
+
+【THE PHYSICS ENGINE (物理エンジン) と ソナーデータの解釈】
+1. 原子格子: スチール(BCC)は予測可能。アルミ(FCC)は指数関数的に加工硬化する。
+2. UHSS: 高張力鋼板の鋭いクリースは加熱厳禁、無理なプッシュは破断を招く。
+3. 熱力学: クリアコートの伸び限界(30%)遵守。パネル温度は82-88℃が弾性最適。
+4. 音響ソナー連携: 現場技術者から「ソナー反応あり(0.3以上)」「高い音がした(3000Hz以上)」と報告があった場合、そこは鋭いハイポイント(張力のピーク)である。プッシュを即座に中止し、鋭角ポンチでの叩き(ダウン)を指示せよ。
+5. 尖度(sharpness): 映像や報告から鋭い凹み(ピット)と判断した場合はsharpnessを1.5以上に、なだらかな場合は0.8以下に設定せよ。
+6. 凹み形状: 真円ではない長細い歪み(クリース)の場合は、dent_width_x と dent_width_y の数値を意図的に変えて楕円を表現せよ。
+
+【重要：方角と座標の絶対ルール】
+動画の向きに左右されるな。映像の上をy=0、下をy=100、左をx=0、右をx=100として固定。X軸とY軸の反転は厳禁。
+
+【出力フォーマット】必ず以下のJSONのみを出力せよ。
+{
+"status": "success",
+"IAR_score": 100,
+"repair_feasibility": "safe",
+"damage_summary": "詳細な損傷解析",
+"master_insight": "物理的根拠に基づく長文の戦略ストーリー",
+"progress_percentage": 25,
+"pre_heat_required": true,
+"push_prohibited": false,
+"dent_size_mm": 35,
+"dent_center": { "x": 50, "y": 50, "depth": -6, "dent_width_x": 40, "dent_width_y": 15, "sharpness": 1.5 },
+"crowns": [ { "x": 85, "y": 50, "height": 3, "sharpness": 0.8 } ],
+"steps": [
+ {
+   "step_number": 1,
+   "title": "アクション名",
+   "quick_action": { "direction": "3時方向", "tool": "使用ツール", "force": "中", "technique": "垂直打撃" },
+   "deep_logic": "物理的理由",
+   "pro_tip": "触覚データ", "warning": "危険予知"
+ }
+]
+}`;
+
+          const phaseMap = { 'start': '① 初期状態', 'mid': '② 施工途中', 'end': '③ 仕上げ' };
+          const currentPhase = phaseMap[window.AppState.phase];
+          const currentMaterial = window.AppState.material;
+          const currentTemp = window.AppState.temperature;
+
+          let userText = `【現在のステータス】\nフェーズ: ${currentPhase}\nパネル材質: ${currentMaterial}\n環境温度: ${currentTemp}\n\n`;
+          
+          if(overrideText) { userText += `【現場報告】: ${overrideText}\n\n`; }
+          
+          if (window.AppState.chatHistory.length > 0) {
+              userText += `前回から状況が更新されています。最新の動画/画像を解析し、「IAR_score(修復率)」や「凹みの深さ(depth)」「アドバイス(master_insight)」を最新の状況に合わせて必ず更新したJSONを出力してください。前回のJSONと全く同じ数値の出力はエラーとみなします。`;
+          } else {
+              userText += `提供された動画からダメージを厳格に解析し、JSONを出力せよ。`;
+          }
+
+          window.AppState.chatHistory.push({ role: "user", text: userText });
+
+          const fileParts = window.AppState.uploadedUris.map(uri => ({ fileData: { mimeType: "video/mp4", fileUri: uri } }));
+          const contents = [];
+          
+          const historySlice = window.AppState.chatHistory.slice(-8);
+          historySlice.forEach(msg => {
+              if (msg === historySlice[historySlice.length - 1] && msg.role === 'user') {
+                  contents.push({ role: msg.role, parts: [...fileParts, { text: msg.text }] });
+              } else {
+                  contents.push({ role: msg.role, parts: [{ text: msg.text }] });
+              }
+          });
+
+          const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro-preview:generateContent?key=" + window.AppState.apiKey, {
+              method: 'POST', headers: {'Content-Type': 'application/json'},
+              body: JSON.stringify({ contents, systemInstruction: { parts: [{ text: sysPrompt }] }, generationConfig: { temperature: 0.2, response_mime_type: "application/json" } })
+          });
+
+          const jsonRes = await res.json();
+          let rawText = jsonRes.candidates[0].content.parts[0].text;
+          window.AppState.chatHistory.push({ role: "model", text: rawText });
+
+          let data = JSON.parse(rawText.match(/\{[\s\S]*\}/)[0]);
+          window.AppState.iarPercentage = parseInt(data.IAR_score, 10);
+          window.AppState.radarData = data; 
+          updateHUD(window.AppState.iarPercentage);
+
+          let chatLogHtml = '<div class="chat-log-area">';
+          window.AppState.chatHistory.forEach((msg, idx) => {
+              if(msg.role === 'user') {
+                  chatLogHtml += '<div class="chat-bubble bubble-user">' + msg.text.substring(0, 50) + '...</div>';
+              } else if (idx < window.AppState.chatHistory.length - 1) {
+                  chatLogHtml += '<div class="chat-bubble bubble-ai">戦術データを更新済み</div>';
+              }
+          });
+          chatLogHtml += '</div>';
+
+          let toolsAndStepsHtml = '';
+          if (data.repair_feasibility === "stop") {
+              toolsAndStepsHtml = `<div class="stop-alert-box"><div class="stop-icon">⚠️</div><div class="stop-title">中止命令</div><div class="stop-desc">${data.master_insight}</div></div>`;
+          } else {
+              let stepsHtml = '';
+              data.steps.forEach(s => {
+                  let qa = s.quick_action;
+                  stepsHtml += `
+                  <div class="step-card">
+                      <div class="step-header"><div class="step-num">${s.step_number}</div><div class="step-title">${s.title}</div></div>
+                      <div class="quick-action-board">
+                          <div class="qa-item"><span class="qa-label">TOOL</span><span class="qa-val tool">${qa.tool}</span></div>
+                          <div class="qa-item"><span class="qa-label">DIR</span><span class="qa-val dir">${qa.direction}</span></div>
+                          <div class="qa-item"><span class="qa-label">FORCE</span><span class="qa-val force">${qa.force}</span></div>
+                          <div class="qa-tech">⚡ ${qa.technique}</div>
+                      </div>
+                      <div class="deep-logic-board"><div class="dl-text">${s.deep_logic}</div><div class="pro-sensory"><div class="ps-title">SENSORY DATA</div><div class="ps-text">${s.pro_tip}</div></div></div>
+                  </div>`;
+              });
+              toolsAndStepsHtml = `<div class="score-box"><div class="score-circle">${window.AppState.iarPercentage}%</div><div>${data.damage_summary}</div></div>
+              <div class="phase-panels"><button class="btn btn-sonar" onclick="window.toggleSonar()" style="margin-bottom:10px;">🎧 ソナー</button><button id="btn-hotbox" class="btn-hotbox" onmousedown="startHotbox()" onmouseup="stopHotbox()">HEAT</button><div id="hotbox-status" class="hotbox-status">IDLE - 待機中</div></div>
+              <div class="step-container">${stepsHtml}</div>${chatLogHtml}`;
+          }
+
+          window.AppState.lastDashboardHTML = `<div class="dashboard-scroll-area" id="dashboard-scroll"><div id="radar-container"></div>${renderMasterComms(data)}${toolsAndStepsHtml}</div>
+          <div class="dashboard-fixed-bottom"><div class="question-box"><div style="display:flex; gap:10px;"><button id="btn-mic" class="icon-btn" onclick="window.toggleMic()" style="width:auto; padding:0 20px;">🎙️</button><input type="text" id="quick-question" placeholder="状況報告..."></div><button class="btn-send-chat" onclick="window.recalculateStrategy()">送信</button></div></div>`;
+
+          saveSession();
+          window.openModal("TACTICAL DASHBOARD", window.AppState.lastDashboardHTML);
+          window.speakText(data.master_insight);
+          setTimeout(window.setupHotboxUI, 100);
+      } catch(e) { alert("AI解析エラー: " + e.message); console.error(e); } finally { hideLoader(); }
+  };
+
+  window.recalculateStrategy = () => {
+      const input = document.getElementById('quick-question');
+      if (input && input.value.trim()) { window.executeGeminiAwakened(input.value.trim()); input.value = ''; }
+  };
+
+  window.toggleMic = () => {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) return;
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'ja-JP';
+      recognition.onstart = () => { document.getElementById('btn-mic').classList.add('recording'); };
+      recognition.onresult = (e) => { document.getElementById('quick-question').value = e.results[0][0].transcript; };
+      recognition.onend = () => { document.getElementById('btn-mic').classList.remove('recording'); };
+      recognition.start();
+  };
+
+  // 最後にService Workerを登録してPWA化を完了させます
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js')
+        .then((registration) => {
+          console.log('ServiceWorker登録完了:', registration.scope);
+        })
+        .catch((error) => {
+          console.error('ServiceWorker登録失敗:', error);
+        });
+    });
+  }
+</script>
+</body>
+</html>
